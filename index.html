@@ -1,0 +1,804 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="训练打卡">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#eef1f5">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0e13">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon.svg">
+<title>训练打卡表</title>
+<style>
+  :root{
+    --bg:#eef1f5; --card:#ffffff; --card2:#f6f8fa; --ink:#131922; --sub:#5b6774;
+    --line:#dde3ea; --accent:#65a30d; --accent-ink:#ffffff; --accent-soft:#eef7dc;
+    --teal:#0f766e; --teal-soft:#e0f2f0; --warn:#dc2626; --dock:#131922; --dock-ink:#f4f7fa;
+    --shadow:0 1px 3px rgba(16,24,40,.08),0 4px 14px rgba(16,24,40,.05);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0b0e13; --card:#171d26; --card2:#1e2632; --ink:#f2f5f8; --sub:#9aa7b5;
+      --line:#2a3442; --accent:#a3d635; --accent-ink:#16210a; --accent-soft:#26351a;
+      --teal:#2dd4bf; --teal-soft:#123331; --warn:#f87171; --dock:#1e2632; --dock-ink:#f2f5f8;
+      --shadow:none;
+    }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth;background:var(--bg)}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    padding-bottom:calc(196px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  }
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+  .wrap{max-width:560px;margin:0 auto;padding:0 14px}
+
+  /* ---------- sticky header ---------- */
+  header{
+    position:sticky;top:0;z-index:20;background:var(--bg);
+    padding:calc(10px + env(safe-area-inset-top,0px)) 0 10px;
+  }
+  .prog-row{display:flex;align-items:center;gap:12px;margin-top:10px}
+  .seg{display:flex;background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:4px;gap:4px}
+  .seg button{
+    flex:1;min-width:0;min-height:56px;border-radius:12px;font-size:15.5px;font-weight:800;color:var(--sub);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    white-space:nowrap;padding:2px 0;line-height:1.15;
+  }
+  .seg button small{font-size:11.5px;font-weight:600;opacity:.75}
+  .seg button.on{background:var(--ink);color:var(--bg)}
+  @media (max-width:380px){.seg button{font-size:14px}.seg button small{font-size:11px}}
+  .prog{display:flex;align-items:baseline;gap:7px;flex:none;cursor:pointer}
+  .prog b{font-size:21px;line-height:1;font-variant-numeric:tabular-nums}
+  .prog span{font-size:13px;color:var(--sub);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .bar{flex:1;height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+  .bar i{display:block;height:100%;width:0;border-radius:99px;background:var(--accent);transition:width .35s ease}
+  .flow{
+    display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px;
+    font-size:14.5px;font-weight:600;color:var(--sub);
+  }
+  .flow .step{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:5px 11px;color:var(--ink)}
+  .flow .arr{opacity:.55}
+  .flow .note{width:100%;font-weight:500;font-size:13.5px}
+
+  /* ---------- sections & cards ---------- */
+  h2{font-size:15px;font-weight:700;color:var(--sub);letter-spacing:.06em;margin:22px 4px 10px}
+  .guide{
+    background:var(--accent-soft);border-radius:20px;padding:16px 18px;margin-top:16px;
+    font-size:15.5px;line-height:1.7;color:var(--ink);
+  }
+  .guide b{font-size:17px}
+  .card{
+    background:var(--card);border:1.5px solid var(--line);border-radius:20px;
+    padding:16px;margin-bottom:12px;box-shadow:var(--shadow);scroll-margin-top:198px;
+  }
+  .card.next{border-color:var(--accent)}
+  .card.done{opacity:.72}
+  .card.done .name{text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:var(--accent)}
+  .card-top{display:flex;align-items:flex-start;gap:10px}
+  .num{
+    flex:none;width:34px;height:34px;border-radius:11px;background:var(--accent-soft);color:var(--accent);
+    font-size:17px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:2px;
+  }
+  @media (prefers-color-scheme: light){.num{color:#4d7c0f}}
+  .title-box{flex:1;min-width:0}
+  .name{font-size:23px;font-weight:800;line-height:1.25}
+  .cue{font-size:15.5px;color:var(--sub);line-height:1.5;margin-top:3px}
+  .pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .pill{font-size:13.5px;font-weight:700;border-radius:99px;padding:4px 10px;background:var(--card2);border:1px solid var(--line);color:var(--sub)}
+  .pill.reps{background:var(--accent-soft);border-color:transparent;color:var(--ink)}
+  .pill.next-tag{background:var(--accent);border-color:transparent;color:var(--accent-ink);display:none}
+  .card.next .pill.next-tag{display:inline-block}
+
+  /* weight */
+  .weight{display:flex;align-items:center;gap:8px;margin-top:14px}
+  .weight label{font-size:14px;font-weight:600;color:var(--sub);flex:none}
+  .step-btn{
+    flex:none;width:52px;height:52px;border-radius:14px;background:var(--card2);
+    border:1px solid var(--line);font-size:24px;font-weight:700;line-height:1;
+  }
+  .step-btn:active{background:var(--accent-soft)}
+  .weight input{
+    flex:1;min-width:0;height:52px;border-radius:14px;border:1.5px solid var(--line);
+    background:var(--card2);color:var(--ink);text-align:center;
+    font-size:23px;font-weight:800;font-variant-numeric:tabular-nums;outline:none;
+    -moz-appearance:textfield;appearance:textfield;
+  }
+  .weight input:focus{border-color:var(--accent)}
+  .weight input::-webkit-outer-spin-button,.weight input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .weight .unit{font-size:15px;font-weight:700;color:var(--sub);flex:none}
+
+  /* set circles */
+  .sets{display:flex;gap:8px;margin-top:14px}
+  .set{
+    flex:1;min-width:0;padding:0 2px;min-height:76px;border-radius:18px;border:2px solid var(--line);background:var(--card2);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    font-size:14.5px;font-weight:700;color:var(--sub);white-space:nowrap;transition:background .15s,border-color .15s,transform .1s;
+  }
+  .set .ring{
+    width:34px;height:34px;border-radius:50%;border:2.5px solid var(--sub);
+    display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:900;color:transparent;
+  }
+  .set:active{transform:scale(.96)}
+  .set.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .set.on .ring{border-color:var(--accent-ink);color:var(--accent-ink)}
+
+  /* cardio / warmup big toggle rows */
+  .big-check{
+    width:100%;min-height:78px;border-radius:18px;border:2px solid var(--line);background:var(--card2);
+    display:flex;align-items:center;gap:14px;padding:12px 16px;text-align:left;
+    transition:background .15s,border-color .15s,transform .1s;
+  }
+  .big-check:active{transform:scale(.985)}
+  .big-check .ring{
+    flex:none;width:44px;height:44px;border-radius:50%;border:3px solid var(--sub);
+    display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;color:transparent;
+  }
+  .big-check .bc-name{font-size:21px;font-weight:800}
+  .big-check .bc-sub{font-size:14.5px;color:var(--sub);margin-top:2px;line-height:1.45}
+  .big-check.on{background:var(--teal-soft);border-color:var(--teal)}
+  .big-check.on .ring{background:var(--teal);border-color:var(--teal);color:#fff}
+  @media (prefers-color-scheme: dark){.big-check.on .ring{color:#06251f}}
+  .stack{display:flex;flex-direction:column;gap:10px}
+
+  /* completion banner */
+  .finish{
+    display:none;background:var(--accent);color:var(--accent-ink);border-radius:20px;
+    padding:22px 18px;text-align:center;margin-top:18px;
+  }
+  .finish.show{display:block}
+  .finish .big{font-size:30px;font-weight:900}
+  .finish p{margin:6px 0 0;font-size:16px;font-weight:600;opacity:.9}
+
+  /* footer actions */
+  .clear-btn{
+    width:100%;min-height:58px;border-radius:16px;border:1.5px solid var(--line);
+    background:var(--card);font-size:17px;font-weight:700;color:var(--sub);margin-top:20px;
+  }
+  .clear-btn.confirm{border-color:var(--warn);color:var(--warn)}
+  .howto{
+    background:var(--card);border:1px solid var(--line);border-radius:20px;
+    padding:16px 18px;margin-top:12px;font-size:15.5px;line-height:1.75;color:var(--sub);
+  }
+  .howto b{color:var(--ink);font-size:16.5px}
+  .howto ol{margin:6px 0 0;padding-left:22px}
+
+  /* ---------- rest timer dock ---------- */
+  .dock{
+    position:fixed;left:0;right:0;bottom:0;z-index:30;
+    padding:0 12px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    pointer-events:none;
+  }
+  .dock-inner{
+    pointer-events:auto;max-width:536px;margin:0 auto;background:var(--dock);color:var(--dock-ink);
+    border-radius:22px;padding:12px 14px 14px;position:relative;overflow:hidden;
+    box-shadow:0 10px 32px rgba(0,0,0,.28);
+  }
+  .dock-bar{position:absolute;top:0;left:0;height:5px;width:0;background:var(--accent)}
+  .dock-row{display:flex;align-items:center;gap:10px}
+  .dock-row2{margin-top:9px}
+  .dock-row2 .t-btn{min-height:50px;font-size:17px}
+  .clock{min-width:104px}
+  .clock b{font-size:36px;line-height:1;font-variant-numeric:tabular-nums;font-weight:800}
+  .clock span{display:block;font-size:12.5px;opacity:.65;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:132px}
+  .t-btn{
+    flex:1;min-height:58px;border-radius:15px;background:rgba(127,140,155,.22);
+    color:var(--dock-ink);font-size:19px;font-weight:800;
+  }
+  .t-btn:active{background:var(--accent);color:var(--accent-ink)}
+  .t-btn.main{background:var(--accent);color:var(--accent-ink)}
+  .t-btn.small{flex:none;width:58px;font-size:15px}
+  .dock.done .dock-inner{background:var(--accent);color:var(--accent-ink)}
+  .dock.done .t-btn{background:rgba(0,0,0,.14);color:var(--accent-ink)}
+  .dock.done .clock span{opacity:.85}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
+  .dock.done .dock-inner{animation:pulse .55s ease 4}
+  @media (prefers-reduced-motion: reduce){
+    .dock.done .dock-inner{animation:none}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="seg" role="tablist" aria-label="训练日切换">
+      <button id="tabD1" role="tab"><small>第1天</small>胸+三头</button>
+      <button id="tabD2" role="tab"><small>第2天</small>背+二头</button>
+      <button id="tabD3" role="tab"><small>第3天</small>肩+腹</button>
+      <button id="tabD4" role="tab"><small>第4天</small>腿</button>
+      <button id="tabD5" role="tab"><small>休息日</small>有氧</button>
+    </div>
+    <div class="prog-row">
+      <div class="prog" id="progBox" title="点这里跳到下一个未完成">
+        <b id="progPct">0%</b>
+        <span id="progCount">0 / 0 项</span>
+      </div>
+      <div class="bar"><i id="progBar"></i></div>
+    </div>
+    <div class="flow">
+      <span class="step" id="flowWarm">热身 5′</span><span class="arr">→</span>
+      <span class="step" id="flowStrength">力量约 55′</span><span class="arr">→</span>
+      <span class="step" id="flowCardio">有氧 60′</span>
+      <span class="note" id="flowNote">主项 5×5 休息 150 秒 · 辅助 60–120 秒 · 前两周留 2 个余力</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="main">
+  <div class="guide" id="bootFallback">
+    <span id="bootText"><b>训练打卡表加载中…</b><br>如果长时间停在这里，点下面按钮重新加载。</span>
+    <button class="clear-btn" id="bootReload" type="button" style="margin-top:12px">重新加载</button>
+  </div>
+  <noscript><div class="guide"><b>需要开启 JavaScript</b><br>打卡表要用 JavaScript 才能逐组打卡，请在 Safari 设置里开启后重新打开。</div></noscript>
+</main>
+<script>
+(function(){
+  var btn = document.getElementById("bootReload");
+  if(btn) btn.addEventListener("click", function(){ location.reload(); });
+  setTimeout(function(){
+    if(document.getElementById("bootFallback")){
+      var t = document.getElementById("bootText");
+      if(t) t.innerHTML = "<b>页面没能正常加载</b><br>可能是网络或本地记录出了问题。点下面按钮重新加载；还不行就关掉这个页面，从桌面图标或 Safari 重新打开。";
+    }
+  }, 4000);
+})();
+</script>
+
+<div class="wrap">
+  <div class="finish" id="finish">
+    <div class="big">✓ 今天练完了</div>
+    <p id="finishText">力量 + 有氧全部完成，拉伸别跳过，喝水休息。</p>
+  </div>
+  <button class="clear-btn" id="clearBtn">清空今日打卡（保留重量）</button>
+  <div class="howto">
+    <b>怎么练</b><br>
+    一天一个大肌群 + 一个小肌群：按第1天胸+三头 → 第2天背+二头 → 第3天肩+腹 → 第4天腿的顺序轮换，不绑星期几。节奏是练 2 天 → 休息日有氧 60 分钟 → 练 2 天 → 休息 2 天（其中 1 天可做有氧、1 天完全休息或只散步）。休息日只做低中强度有氧，不上爬楼机、不冲心率；腿日后的休息日坡度再降一档；睡眠差或酸痛明显时减到 30 分钟。漏练不用补，接着上次的顺序往下练就行。<br>
+    <b>5×5 怎么练</b>：每天第一个大肌群主项做 5×5，这是正式组；开始前另做 2 组轻重量热身组，不用打卡。五组用同一个重量，全部完成且动作不变形，下次加最小一档；没做满就同重量再练一次，别硬凑。前两周重量留 2 个余力，不力竭，动作标准优先。小肌群和孤立动作不用 5×5，按表上的 3×12、2×12 做，避免关节硬扛。腿日有氧已减量（爬坡 20 分钟低坡度放松走 + 椭圆机 10 分钟），别再叠满 1 小时。四个训练日和休息日有氧的打卡各记各的，重量也不会互相覆盖。
+    <br><br>
+    <b>在 iPhone 上添加到桌面</b>
+    <ol>
+      <li>用 Safari 打开这个页面</li>
+      <li>点底部「分享」按钮，往下滑选「添加到主屏幕」</li>
+      <li>点右上角「添加」，桌面上就会多一个「训练打卡」图标，点开全屏使用</li>
+    </ol>
+    注意：添加好之后只从桌面图标进，不要再从 Safari 里打卡——桌面版和 Safari 版的打卡、重量记录不互通，两边混用会对不上。记录只存在这台手机本地，删掉桌面图标记录也会一起没。
+  </div>
+</div>
+
+<div class="dock" id="dock">
+  <div class="dock-inner">
+    <div class="dock-bar" id="dockBar"></div>
+    <div class="dock-row">
+      <div class="clock">
+        <b id="clock">0:00</b>
+        <span id="clockLabel">组间休息计时</span>
+      </div>
+      <button class="t-btn main" data-sec="150">150 秒</button>
+      <button class="t-btn" data-sec="180">180 秒</button>
+      <button class="t-btn small" id="timerToggle" aria-label="暂停或取消计时">暂停</button>
+    </div>
+    <div class="dock-row dock-row2">
+      <button class="t-btn" data-sec="60">60 秒</button>
+      <button class="t-btn" data-sec="90">90 秒</button>
+      <button class="t-btn" data-sec="120">120 秒</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* 四日大+小：胸+三头 / 背+二头 / 肩+腹 / 腿；大肌群主项 5×5，全部器械/绳索/史密斯；D5 为休息日有氧 */
+  var DAY_ORDER = ["D1","D2","D3","D4","D5"];
+  var DAYS = {
+    D1: [
+      {id:"s2",  name:"推胸机",           reps:"5 × 5",  main:true, sets:["第1组","第2组","第3组","第4组","第5组"], rest:150, cue:"肩胛贴背，把手胸中高，不耸肩"},
+      {id:"b3",  name:"上斜推胸机",       reps:"4 × 6",  sets:["第1组","第2组","第3组","第4组"],         rest:120, cue:"肩胛贴背，把手对上胸"},
+      {id:"a6",  name:"绳索下压",         reps:"3 × 12", sets:["第1组","第2组","第3组"],                 rest:60,  cue:"肘贴身体，只动前臂"},
+      {id:"d1e4",name:"绳索过头臂屈伸",   reps:"2 × 12", sets:["第1组","第2组"],                         rest:60,  cue:"肘朝前固定，只弯伸前臂，腰不反弓"}
+    ],
+    D2: [
+      {id:"s3",  name:"高位下拉",         reps:"5 × 5",  main:true, sets:["第1组","第2组","第3组","第4组","第5组"], rest:150, cue:"沉肩，拉到上胸，肘向下"},
+      {id:"b1",  name:"胸托划船",         reps:"4 × 6",  sets:["第1组","第2组","第3组","第4组"],         rest:120, cue:"胸贴垫，肘后拉，夹肩胛"},
+      {id:"b6",  name:"低位绳索弯举",     reps:"3 × 12", sets:["第1组","第2组","第3组"],                 rest:60,  cue:"肘贴身体，不借腰，慢放"},
+      {id:"d2e4",name:"绳索锤式弯举",     reps:"2 × 12", sets:["第1组","第2组"],                         rest:60,  cue:"握绳两端，掌心相对，肘固定"}
+    ],
+    D3: [
+      {id:"d3e1",name:"史密斯坐姿推肩",   reps:"5 × 5",    main:true, sets:["第1组","第2组","第3组","第4组","第5组"], rest:150, cue:"背贴靠背，杠到下巴高度即可，不耸肩"},
+      {id:"a5",  name:"单臂绳索侧平举",   reps:"3 × 12/侧",sets:["左1","左2","左3","右1","右2","右3"],       rest:60,  cue:"抬到肩高，不耸肩"},
+      {id:"s5",  name:"面拉",             reps:"3 × 15",   sets:["第1组","第2组","第3组"],                 rest:60,  cue:"拉向额头，肘高外旋，不后仰"},
+      {id:"d3e4",name:"绳索卷腹",         reps:"3 × 12",   sets:["第1组","第2组","第3组"],                 rest:60,  cue:"跪姿握绳，弯腰卷腹，髋部不动"}
+    ],
+    D4: [
+      {id:"s1",  name:"腿举机（或 V 深蹲机）", reps:"5 × 5", main:true, sets:["第1组","第2组","第3组","第4组","第5组"], rest:180, cue:"脚掌踩实，膝对脚尖，不锁膝"},
+      {id:"d4e2",name:"史密斯罗马尼亚硬拉",   reps:"4 × 6",  sets:["第1组","第2组","第3组","第4组"],         rest:150, cue:"髋后推，杠贴腿，背平，膝微屈"},
+      {id:"s4",  name:"坐姿腿弯举",       reps:"3 × 12", sets:["第1组","第2组","第3组"],                 rest:90,  cue:"髋贴座椅，勾腿慢放"},
+      {id:"b4",  name:"腿屈伸",           reps:"2 × 12", sets:["第1组","第2组"],                         rest:60,  cue:"膝对转轴，顶端停 1 秒，慢放"}
+    ],
+    D5: []
+  };
+  var WARMUP = {id:"warm", name:"热身慢走", sub:"5 分钟 · 微微出汗即可"};
+  function stdCardio(prefix){
+    return [
+      {id:prefix+"c1", name:"爬坡",   sub:"40 分钟 · 能说短句、唱不了歌的强度，心率约 135–150"},
+      {id:prefix+"c2", name:"椭圆机", sub:"15 分钟 · 同样强度，别冲刺"},
+      {id:prefix+"c3", name:"拉伸",   sub:"5 分钟 · 今天练的部位重点拉一遍"}
+    ];
+  }
+  var DAY_META = {
+    D1:{title:"第1天 · 胸+三头", cardioMin:"有氧 60′", cardio:stdCardio("d1")},
+    D2:{title:"第2天 · 背+二头", cardioMin:"有氧 60′", cardio:stdCardio("d2")},
+    D3:{title:"第3天 · 肩+腹",   cardioMin:"有氧 60′", cardio:stdCardio("d3")},
+    D4:{title:"第4天 · 腿", cardioMin:"有氧 35′（减量）", cardio:[
+      {id:"d4c1", name:"爬坡",   sub:"20 分钟 · 低坡度放松走，腿日有氧减量"},
+      {id:"d4c2", name:"椭圆机", sub:"10 分钟 · 轻松踩，别冲刺"},
+      {id:"d4c3", name:"拉伸",   sub:"5 分钟 · 腿部重点拉一遍"}
+    ]},
+    D5:{title:"休息日有氧", cardioMin:"有氧 60′", cardio:[
+      {id:"r1", name:"爬坡走", sub:"40 分钟 · 中低坡度，能说完整短句，心率约 125–140"},
+      {id:"r2", name:"椭圆机", sub:"15 分钟 · 轻松阻力，顺顺地踩"},
+      {id:"r3", name:"拉伸",   sub:"5 分钟 · 全身拉一遍，酸痛部位重点"}
+    ]}
+  };
+  function cardioList(){ return DAY_META[day].cardio; }
+  function modeLabel(){ return DAY_META[day].title; }
+
+  /* ---------- storage ---------- */
+  var KEY = "training-checkin-v1";
+  function todayKey(){
+    var d = new Date();
+    return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
+  }
+  function isObj(v){ return !!v && typeof v === "object" && !Array.isArray(v); }
+  function load(){
+    try{
+      var raw = localStorage.getItem(KEY);
+      if(raw){
+        var s = JSON.parse(raw);
+        if(isObj(s)){
+          if(!isObj(s.weights)) s.weights = {};
+          if(!isObj(s.checks)) s.checks = {};
+          Object.keys(s.checks).forEach(function(d){
+            if(!isObj(s.checks[d])) delete s.checks[d];
+          });
+          return s;
+        }
+      }
+    }catch(e){}
+    return {weights:{}, checks:{}, day:"D1"};
+  }
+  var store = load();
+  function save(){
+    /* keep only the last 7 days of checks so storage stays tidy */
+    var keys = Object.keys(store.checks).sort();
+    while(keys.length > 7){ delete store.checks[keys.shift()]; }
+    try{ localStorage.setItem(KEY, JSON.stringify(store)); }catch(e){}
+  }
+  function todayChecks(){
+    var t = todayKey();
+    if(!isObj(store.checks[t])) store.checks[t] = {};
+    DAY_ORDER.forEach(function(d){ if(!isObj(store.checks[t][d])) store.checks[t][d] = {}; });
+    return store.checks[t];
+  }
+
+  /* 四日版首次打开默认停在第1天（旧的入门版/A/B 选择不再生效），之后记住用户自己的选择 */
+  var day = DAY_ORDER.indexOf(store.day) >= 0 ? store.day : "D1";
+  if(store.day !== day){ store.day = day; save(); }
+  var main = document.getElementById("main");
+
+  /* ---------- render ---------- */
+  function el(tag, cls, html){
+    var n = document.createElement(tag);
+    if(cls) n.className = cls;
+    if(html != null) n.innerHTML = html;
+    return n;
+  }
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+
+  function bigCheck(item, checks){
+    var btn = el("button","big-check");
+    btn.type = "button";
+    btn.dataset.checkId = item.id;
+    btn.innerHTML =
+      '<span class="ring">✓</span>' +
+      '<span><span class="bc-name">'+esc(item.name)+'</span>' +
+      '<span class="bc-sub" style="display:block">'+esc(item.sub)+'</span></span>';
+    btn.addEventListener("click", function(){
+      checks[item.id] = !checks[item.id];
+      if(!checks[item.id]) delete checks[item.id];
+      save(); refresh();
+    });
+    return btn;
+  }
+
+  function exerciseCard(ex, idx, checks){
+    var card = el("section","card");
+    card.dataset.exId = ex.id;
+
+    var top = el("div","card-top");
+    top.appendChild(el("div","num", String(idx+1)));
+    var tb = el("div","title-box");
+    tb.appendChild(el("div","name", esc(ex.name)));
+    tb.appendChild(el("div","cue", esc(ex.cue)));
+    var pills = el("div","pills");
+    if(ex.main) pills.appendChild(el("span","pill reps", "主项"));
+    pills.appendChild(el("span","pill reps", esc(ex.reps)));
+    pills.appendChild(el("span","pill", "休息 "+ex.rest+" 秒"));
+    pills.appendChild(el("span","pill next-tag","下一个"));
+    tb.appendChild(pills);
+    top.appendChild(tb);
+    card.appendChild(top);
+
+    /* weight row */
+    var w = el("div","weight");
+    var lab = el("label", null, "重量"); lab.htmlFor = "w-"+ex.id;
+    var minus = el("button","step-btn","−"); minus.type="button";
+    minus.setAttribute("aria-label", ex.name+" 重量减 2.5 公斤");
+    var input = document.createElement("input");
+    input.id = "w-"+ex.id; input.type = "number"; input.inputMode = "decimal";
+    input.min = "0"; input.step = "2.5"; input.placeholder = "—";
+    input.setAttribute("aria-label", ex.name+" 重量（公斤）");
+    if(store.weights[ex.id] != null && store.weights[ex.id] !== "") input.value = store.weights[ex.id];
+    var plus = el("button","step-btn","+"); plus.type="button";
+    plus.setAttribute("aria-label", ex.name+" 重量加 2.5 公斤");
+    var unit = el("span","unit","kg");
+
+    function setWeight(v){
+      if(v === "" || v == null || isNaN(v)){ delete store.weights[ex.id]; input.value=""; }
+      else{
+        v = Math.max(0, Math.round(v*10)/10);
+        store.weights[ex.id] = v; input.value = v;
+      }
+      save();
+    }
+    input.addEventListener("input", function(){
+      var v = parseFloat(input.value);
+      if(input.value === "" || isNaN(v)){ delete store.weights[ex.id]; }
+      else store.weights[ex.id] = v;
+      save();
+    });
+    minus.addEventListener("click", function(){ setWeight((parseFloat(input.value)||0) - 2.5); });
+    plus .addEventListener("click", function(){ setWeight((parseFloat(input.value)||0) + 2.5); });
+
+    w.appendChild(lab); w.appendChild(minus); w.appendChild(input);
+    w.appendChild(plus); w.appendChild(unit);
+    card.appendChild(w);
+
+    /* set circles */
+    var sets = el("div","sets");
+    ex.sets.forEach(function(label, i){
+      var key = ex.id+":"+i;
+      var btn = el("button","set");
+      btn.type = "button";
+      btn.dataset.checkId = key;
+      btn.setAttribute("aria-label", ex.name+" "+label);
+      btn.innerHTML = '<span class="ring">✓</span><span>'+esc(label)+'</span>';
+      btn.addEventListener("click", function(){
+        var turningOn = !checks[key];
+        if(turningOn){
+          checks[key] = 1;
+          startTimer(ex.rest, ex.name+" 后休息");
+          buzz(30);
+        }else{
+          delete checks[key];
+        }
+        save(); refresh();
+      });
+      sets.appendChild(btn);
+    });
+    card.appendChild(sets);
+    return card;
+  }
+
+  function render(){
+    var checks = todayChecks()[day];
+    main.innerHTML = "";
+
+    if(day === "D5"){
+      main.appendChild(el("div","guide",
+        "<b>休息日有氧 · 共 60 分钟</b><br>只做低中强度有氧，不上爬楼机、不冲心率。腿日后的休息日，坡度再降一档。每周至少留 1 天完全休息或只散步；睡眠差或酸痛明显时，今天减到 30 分钟就好。"));
+    }else{
+      main.appendChild(el("div","guide",
+        "<b>"+esc(modeLabel())+" · 主项 5×5</b><br>5×5 是正式组，开始前先做 2 组轻重量热身组，不用打卡。五组同重量，全部完成且动作不变形，下次加最小一档；没做满就同重量再练。前两周留 2 个余力，不力竭。" +
+        (day === "D4" ? "<br><b>腿日有氧减量</b>：爬坡 20 分钟低坡度放松走 + 椭圆机 10 分钟，别再叠满 1 小时。" : "")));
+
+      main.appendChild(el("h2", null, "热身"));
+      var warmStack = el("div","stack");
+      warmStack.appendChild(bigCheck(WARMUP, checks));
+      main.appendChild(warmStack);
+
+      main.appendChild(el("h2", null, "力量 · "+modeLabel()+"（全器械）"));
+      DAYS[day].forEach(function(ex, i){ main.appendChild(exerciseCard(ex, i, checks)); });
+    }
+
+    main.appendChild(el("h2", null, day === "D5" ? "有氧 + 拉伸（共 60 分钟）" : "有氧 + 拉伸"));
+    var cardioStack = el("div","stack");
+    cardioList().forEach(function(item){ cardioStack.appendChild(bigCheck(item, checks)); });
+    main.appendChild(cardioStack);
+
+    DAY_ORDER.forEach(function(m){
+      var tab = document.getElementById("tab"+m);
+      tab.className = day===m ? "on" : "";
+      tab.setAttribute("aria-selected", day===m);
+    });
+
+    if(day === "D5"){
+      document.getElementById("flowWarm").textContent = "爬坡走 40′";
+      document.getElementById("flowStrength").textContent = "椭圆机 15′";
+      document.getElementById("flowCardio").textContent = "拉伸 5′";
+      document.getElementById("flowNote").textContent =
+        "低中强度 · 不上爬楼机、不冲心率 · 腿日后坡度再降一档";
+    }else{
+      document.getElementById("flowWarm").textContent = "热身 5′";
+      document.getElementById("flowStrength").textContent = "力量约 55′";
+      document.getElementById("flowCardio").textContent = DAY_META[day].cardioMin;
+      document.getElementById("flowNote").textContent =
+        day === "D4"
+          ? "主项 5×5 休息 180 秒 · 腿日有氧减量"
+          : "主项 5×5 休息 150 秒 · 辅助 60–120 秒 · 前两周留 2 个余力";
+    }
+    refresh();
+  }
+
+  /* ---------- progress / states ---------- */
+  var wasComplete = false;
+  function allIds(){
+    var ids = day === "D5" ? [] : [WARMUP.id];
+    DAYS[day].forEach(function(ex){ ex.sets.forEach(function(_,i){ ids.push(ex.id+":"+i); }); });
+    cardioList().forEach(function(c){ ids.push(c.id); });
+    return ids;
+  }
+  function refresh(){
+    var checks = todayChecks()[day];
+    var ids = allIds();
+    var doneCount = ids.filter(function(id){ return checks[id]; }).length;
+    var pct = ids.length ? Math.round(doneCount/ids.length*100) : 0;
+
+    document.getElementById("progPct").textContent = pct+"%";
+    document.getElementById("progCount").textContent = doneCount+" / "+ids.length+" 项";
+    document.getElementById("progBar").style.width = pct+"%";
+
+    /* paint check states */
+    var btns = main.querySelectorAll("[data-check-id]");
+    btns.forEach(function(b){
+      var on = !!checks[b.dataset.checkId];
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on);
+    });
+
+    /* card done / next-up */
+    var nextFound = false;
+    DAYS[day].forEach(function(ex){
+      var card = main.querySelector('[data-ex-id="'+ex.id+'"]');
+      if(!card) return;
+      var allDone = ex.sets.every(function(_,i){ return checks[ex.id+":"+i]; });
+      card.classList.toggle("done", allDone);
+      var isNext = !allDone && !nextFound;
+      if(isNext) nextFound = true;
+      card.classList.toggle("next", isNext);
+    });
+
+    var complete = doneCount === ids.length && ids.length > 0;
+    document.getElementById("finish").classList.toggle("show", complete);
+    if(complete){
+      var NEXT_TIP = {
+        D1:"下次练第2天 · 背+二头",
+        D2:"明天休息日有氧 60 分钟，或完全休息",
+        D3:"下次练第4天 · 腿",
+        D4:"接下来休息 2 天，其中 1 天可做有氧、1 天全休",
+        D5:"下次按顺序接着下一个训练日"
+      };
+      document.getElementById("finishText").textContent =
+        modeLabel()+"全部完成。"+NEXT_TIP[day]+"，喝水休息，蛋白质跟上。";
+    }
+    if(complete && !wasComplete){
+      buzz([120,60,120,60,240]);
+      document.getElementById("finish").scrollIntoView({behavior:"smooth", block:"center"});
+    }
+    wasComplete = complete;
+  }
+
+  /* jump to next unfinished when tapping progress */
+  document.getElementById("progBox").addEventListener("click", function(){
+    var checks = todayChecks()[day];
+    if(day !== "D5" && !checks[WARMUP.id]){ window.scrollTo({top:0, behavior:"smooth"}); return; }
+    var card = main.querySelector(".card.next");
+    if(card){ card.scrollIntoView({behavior:"smooth", block:"center"}); return; }
+    var pending = main.querySelector(".big-check:not(.on)");
+    if(pending) pending.scrollIntoView({behavior:"smooth", block:"center"});
+  });
+
+  /* ---------- 模式切换：胸+三头 / 背+二头 / 肩+腹 / 腿 / 休息日有氧 ---------- */
+  function switchDay(d){
+    if(day === d) return;
+    day = d; store.day = d; save();
+    wasComplete = false;
+    render();
+    window.scrollTo({top:0});
+  }
+  DAY_ORDER.forEach(function(d){
+    document.getElementById("tab"+d).addEventListener("click", function(){ switchDay(d); });
+  });
+
+  /* ---------- clear today (keep weights) ---------- */
+  var clearBtn = document.getElementById("clearBtn");
+  var confirmTimer = null;
+  clearBtn.addEventListener("click", function(){
+    if(!clearBtn.classList.contains("confirm")){
+      clearBtn.classList.add("confirm");
+      clearBtn.textContent = "再点一次，确认清空"+modeLabel()+"打卡";
+      clearTimeout(confirmTimer);
+      confirmTimer = setTimeout(function(){
+        clearBtn.classList.remove("confirm");
+        clearBtn.textContent = "清空今日打卡（保留重量）";
+      }, 3500);
+      return;
+    }
+    clearTimeout(confirmTimer);
+    todayChecks()[day] = {};
+    wasComplete = false;
+    save(); render();
+    clearBtn.classList.remove("confirm");
+    clearBtn.textContent = "清空今日打卡（保留重量）";
+    window.scrollTo({top:0, behavior:"smooth"});
+  });
+
+  /* ---------- rest timer ---------- */
+  var dock = document.getElementById("dock");
+  var clock = document.getElementById("clock");
+  var clockLabel = document.getElementById("clockLabel");
+  var dockBar = document.getElementById("dockBar");
+  var toggleBtn = document.getElementById("timerToggle");
+  var timer = {total:0, endAt:0, remain:0, running:false, paused:false, iv:null, label:"组间休息计时"};
+
+  function buzz(pattern){
+    try{ if(navigator.vibrate) navigator.vibrate(pattern); }catch(e){}
+  }
+  var audioCtx = null;
+  function beep(){
+    try{
+      if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+      if(audioCtx.state === "suspended") audioCtx.resume();
+      [0, 0.28, 0.56].forEach(function(delay){
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = "sine"; o.frequency.value = 880;
+        g.gain.setValueAtTime(0.0001, audioCtx.currentTime+delay);
+        g.gain.exponentialRampToValueAtTime(0.25, audioCtx.currentTime+delay+0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime+delay+0.24);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(audioCtx.currentTime+delay); o.stop(audioCtx.currentTime+delay+0.26);
+      });
+    }catch(e){}
+  }
+  function fmt(sec){
+    sec = Math.max(0, Math.ceil(sec));
+    return Math.floor(sec/60)+":"+("0"+(sec%60)).slice(-2);
+  }
+  function paintTimer(){
+    var remain = timer.running
+      ? (timer.paused ? timer.remain : (timer.endAt - Date.now())/1000)
+      : timer.remain;
+    clock.textContent = fmt(remain);
+    clockLabel.textContent = timer.label;
+    dockBar.style.width = timer.total
+      ? Math.max(0, Math.min(100, remain/timer.total*100))+"%" : "0";
+    toggleBtn.textContent = !timer.running ? "暂停" : (timer.paused ? "继续" : "暂停");
+  }
+  function stopTimer(){
+    clearInterval(timer.iv); timer.iv = null;
+    timer.running = false; timer.paused = false; timer.remain = 0; timer.total = 0;
+    timer.label = "组间休息计时";
+    dock.classList.remove("done");
+    paintTimer();
+  }
+  function finishTimer(){
+    clearInterval(timer.iv); timer.iv = null;
+    timer.running = false; timer.paused = false; timer.remain = 0;
+    timer.label = "休息结束，下一组！";
+    dock.classList.add("done");
+    clock.textContent = "0:00";
+    dockBar.style.width = "0";
+    toggleBtn.textContent = "知道了";
+    buzz([250,120,250,120,400]);
+    beep();
+  }
+  function startTimer(sec, label){
+    dock.classList.remove("done");
+    timer.total = sec; timer.remain = sec;
+    timer.endAt = Date.now() + sec*1000;
+    timer.running = true; timer.paused = false;
+    timer.label = label || "休息中…";
+    /* create/resume audio inside the user gesture so the end beep can play on iOS */
+    try{
+      if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+      if(audioCtx.state === "suspended") audioCtx.resume();
+    }catch(e){}
+    clearInterval(timer.iv);
+    timer.iv = setInterval(function(){
+      if(timer.paused) return;
+      if(Date.now() >= timer.endAt){ finishTimer(); return; }
+      paintTimer();
+    }, 200);
+    paintTimer();
+  }
+  document.querySelectorAll(".t-btn[data-sec]").forEach(function(b){
+    b.addEventListener("click", function(){
+      startTimer(parseInt(b.dataset.sec,10), "休息中…");
+      buzz(30);
+    });
+  });
+  toggleBtn.addEventListener("click", function(){
+    if(dock.classList.contains("done")){ stopTimer(); return; }
+    if(!timer.running) return;
+    if(timer.paused){
+      timer.endAt = Date.now() + timer.remain*1000;
+      timer.paused = false;
+      timer.label = "休息中…";
+    }else{
+      timer.remain = Math.max(0, (timer.endAt - Date.now())/1000);
+      timer.paused = true;
+      timer.label = "已暂停";
+    }
+    paintTimer();
+  });
+  /* double-tap clock to cancel */
+  var lastTap = 0;
+  clock.addEventListener("click", function(){
+    var now = Date.now();
+    if(now - lastTap < 400 && (timer.running || dock.classList.contains("done"))) stopTimer();
+    lastTap = now;
+  });
+
+  /* keep screen awake while training (best effort) */
+  var wakeLock = null;
+  function requestWake(){
+    try{
+      if(navigator.wakeLock && !wakeLock){
+        navigator.wakeLock.request("screen").then(function(w){
+          wakeLock = w;
+          w.addEventListener("release", function(){ wakeLock = null; });
+        }).catch(function(){});
+      }
+    }catch(e){}
+  }
+  document.addEventListener("pointerdown", requestWake);
+  document.addEventListener("visibilitychange", function(){
+    if(document.visibilityState === "visible"){
+      requestWake();
+      /* if the timer expired while the screen was off, surface it now */
+      if(timer.running && !timer.paused && Date.now() >= timer.endAt) finishTimer();
+      else paintTimer();
+    }
+  });
+
+  try{
+    render();
+  }catch(e){
+    main.innerHTML =
+      '<div class="guide"><b>页面加载出错</b><br>本地记录可能损坏。点下面按钮重新加载；你的重量记录不会被删除。</div>' +
+      '<button class="clear-btn" id="errReload" type="button">重新加载</button>';
+    var rb = document.getElementById("errReload");
+    if(rb) rb.addEventListener("click", function(){ location.reload(); });
+  }
+  paintTimer();
+})();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("./sw.js").catch(function () {});
+  });
+}
+</script>
+</body>
+</html>
