@@ -59,6 +59,12 @@
   .prog span{font-size:13px;color:var(--sub);white-space:nowrap;font-variant-numeric:tabular-nums}
   .bar{flex:1;height:10px;border-radius:99px;background:var(--line);overflow:hidden}
   .bar i{display:block;height:100%;width:0;border-radius:99px;background:var(--accent);transition:width .35s ease}
+  .copy-btn{
+    width:100%;min-height:54px;border-radius:16px;background:var(--accent);color:var(--accent-ink);
+    font-size:18px;font-weight:800;margin-top:10px;box-shadow:var(--shadow);
+  }
+  .copy-btn:active{transform:scale(.985)}
+  .copy-btn.copied{background:var(--teal);color:#fff}
   .flow{
     display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px;
     font-size:14.5px;font-weight:600;color:var(--sub);
@@ -223,6 +229,7 @@
       </div>
       <div class="bar"><i id="progBar"></i></div>
     </div>
+    <button class="copy-btn" id="copyBtn" type="button">复制今日数据</button>
     <div class="flow">
       <span class="step" id="flowWarm">热身 5′</span><span class="arr">→</span>
       <span class="step" id="flowStrength">力量约 55′</span><span class="arr">→</span>
@@ -616,6 +623,72 @@
     if(card){ card.scrollIntoView({behavior:"smooth", block:"center"}); return; }
     var pending = main.querySelector(".big-check:not(.on)");
     if(pending) pending.scrollIntoView({behavior:"smooth", block:"center"});
+  });
+
+  /* ---------- 一键复制今日数据（只读现有记录，不改键名/动作 id） ---------- */
+  var DAY_SHORT = {D1:"胸+三头", D2:"背+二头", D3:"肩+腹", D4:"腿", D5:"休息日有氧"};
+  function buildCopyText(){
+    var checks = todayChecks()[day];
+    var d = new Date();
+    var dateStr = d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);
+    var lines = [dateStr+" "+DAY_SHORT[day]];
+    if(day !== "D5"){
+      lines.push(WARMUP.name+" "+(checks[WARMUP.id] ? "✓" : "未完成"));
+    }
+    DAYS[day].forEach(function(ex){
+      var doneSets = ex.sets.filter(function(_,i){ return checks[ex.id+":"+i]; }).length;
+      var w = store.weights[ex.id];
+      var wText = (w == null || w === "" || isNaN(w)) ? "未填重量" : w+"kg";
+      lines.push(ex.name+" "+wText+" "+doneSets+"/"+ex.sets.length+"组");
+    });
+    cardioList().forEach(function(c){
+      lines.push(c.name+" "+(checks[c.id] ? "✓" : "未完成"));
+    });
+    var ids = allIds();
+    var doneCount = ids.filter(function(id){ return checks[id]; }).length;
+    var pct = ids.length ? Math.round(doneCount/ids.length*100) : 0;
+    lines.push("完成度 "+pct+"%");
+    return lines.join("\n");
+  }
+  var copyBtn = document.getElementById("copyBtn");
+  var copyTimer = null;
+  function copyFeedback(text){
+    copyBtn.textContent = text;
+    copyBtn.classList.add("copied");
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(function(){
+      copyBtn.textContent = "复制今日数据";
+      copyBtn.classList.remove("copied");
+    }, 2600);
+  }
+  function copyFallback(text){
+    try{
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly","");
+      ta.style.position = "fixed";
+      ta.style.top = "0"; ta.style.left = "0"; ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus(); ta.select();
+      ta.setSelectionRange(0, text.length);
+      var ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return ok;
+    }catch(e){ return false; }
+  }
+  copyBtn.addEventListener("click", function(){
+    var text = buildCopyText();
+    function done(){ copyFeedback("已复制，去发给 Leo"); buzz(30); }
+    function fallback(){
+      if(copyFallback(text)){ done(); return; }
+      copyFeedback("复制失败，长按下面文本手动复制");
+      window.prompt("复制今日数据（长按全选复制）：", text);
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done).catch(fallback);
+    }else{
+      fallback();
+    }
   });
 
   /* ---------- 模式切换：胸+三头 / 背+二头 / 肩+腹 / 腿 / 休息日有氧 ---------- */
